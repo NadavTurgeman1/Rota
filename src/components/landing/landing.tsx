@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { landingConfig as config } from "../../landing/config";
 import { Benefits } from "./benefits";
 import { Compare } from "./compare";
+import { Explainer } from "./explainer";
 import { Faq } from "./faq";
 import { Features } from "./features";
 import { FinalCta } from "./final-cta";
@@ -41,6 +42,7 @@ export function Landing() {
       <main id="content">
         <Hero />
         <Proof />
+        <Explainer />
         <Problem />
         <Steps />
         <Features />
