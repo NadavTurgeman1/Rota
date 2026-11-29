@@ -384,6 +384,13 @@ input[type="time"]::-webkit-datetime-edit-fields-wrapper {
   min-height: max(4.75rem, min-content);
 }
 
+@media (max-width: 719px) {
+  .week-fit {
+    grid-template-columns: minmax(4.75rem, 5.25rem) repeat(7, minmax(6.15rem, 1fr));
+    min-width: 48rem;
+  }
+}
+
 @media (min-width: 1024px) {
   .week-fit[data-fit="true"] {
     min-width: 0;

@@ -11,6 +11,7 @@ import { addJobRole, addShift, removeJobRole, removeShift, renameJobRole, setShi
 import { constraintBlocked, copy, deleteEmployeeBlocked, publishWillAsk, selectionHint } from "../i18n/copy";
 import { exportFileName, formatWeekRange, orgTypeLabel, pngFileName, siteLabel } from "../schedule/display";
 import { backupJson, parseBackupJson, siteShiftsIcs, weekCsv, weekExcelXml, weekExport, weekText } from "../schedule/export";
+import { saveCalendarFile } from "../schedule/save-calendar";
 import {
   addEmployee,
   approveProposal,
@@ -341,6 +342,17 @@ export function ScheduleApp() {
     }),
   );
   const [selection, setSelection] = useState<string | null>(null);
+  const [spotlight, setSpotlight] = useState<string | null>(null);
+  useEffect(() => {
+    if (!spotlight) return;
+    function clear(event: MouseEvent) {
+      const target = event.target;
+      if (target instanceof Element && target.closest(`[data-person="${CSS.escape(spotlight)}"]`)) return;
+      setSpotlight(null);
+    }
+    document.addEventListener("mousedown", clear);
+    return () => document.removeEventListener("mousedown", clear);
+  }, [spotlight]);
   const [screen, setScreen] = useState<Screen>("dashboard");
   const [schedulePane, setSchedulePane] = useState<"issues" | "summary" | "versions">("issues");
   const [scheduleClip, setScheduleClip] = useState<{ week: string; schedule: Schedule } | null>(null);
@@ -1452,10 +1464,7 @@ export function ScheduleApp() {
   function exportIcs() {
     const ics = siteShiftsIcs(state, lang, live.org.name);
     if (!ics) return;
-    downloadBlob(
-      new Blob([ics], { type: "text/calendar;charset=utf-8" }),
-      exportFileName(siteLabel(state.biz.name, lang), state.week, "ics"),
-    );
+    saveCalendarFile(exportFileName(siteLabel(state.biz.name, lang), state.week, "ics"), ics);
   }
 
   async function exportText() {
@@ -1653,7 +1662,7 @@ export function ScheduleApp() {
     canCallOff: writer && published,
     nowHours,
     selectedToken: selection,
-    focusEmployeeId: null,
+    focusEmployeeId: spotlight,
     onAdd: (slotKey: string, employeeId: string) => change((current) => addEmployee(current, slotKey, employeeId)),
     onRemove: (slotKey: string, employeeId: string) => change((current) => removeEmployee(current, slotKey, employeeId)),
     onMove: (fromKey: string, employeeId: string, toKey: string) =>
@@ -1661,6 +1670,7 @@ export function ScheduleApp() {
     onSwap: (slotKey: string, employeeId: string, otherId: string) =>
       change((current) => swapInSlot(current, slotKey, employeeId, otherId)),
     onToggleSelect: (token: string) => setSelection((current) => (current === token ? null : token)),
+    onSpotlight: (employeeId: string) => setSpotlight(employeeId),
     onCallOff: (slotKey: string, employeeId: string) =>
       change((current) =>
         reportCallOff(current, actor, {

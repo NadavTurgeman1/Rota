@@ -27,6 +27,7 @@ function slotActions(props: {
   onMove: (fromKey: string, employeeId: string, toKey: string) => void;
   onSwap: (slotKey: string, employeeId: string, otherId: string) => void;
   onToggleSelect: (token: string) => void;
+  onSpotlight?: (employeeId: string) => void;
   onCallOff: (slotKey: string, employeeId: string) => void;
   onUndoCallOff: (callOffId: string) => void;
   onHours: (slotKey: string, employeeId: string, start: number, end: number) => void;
@@ -51,6 +52,7 @@ export function WeekBoard({
   onMove,
   onSwap,
   onToggleSelect,
+  onSpotlight,
   onCallOff,
   onUndoCallOff,
   onHours,
@@ -72,6 +74,7 @@ export function WeekBoard({
   onMove: (fromKey: string, employeeId: string, toKey: string) => void;
   onSwap: (slotKey: string, employeeId: string, otherId: string) => void;
   onToggleSelect: (token: string) => void;
+  onSpotlight?: (employeeId: string) => void;
   onCallOff: (slotKey: string, employeeId: string) => void;
   onUndoCallOff: (callOffId: string) => void;
   onHours: (slotKey: string, employeeId: string, start: number, end: number) => void;
@@ -99,6 +102,7 @@ export function WeekBoard({
     onMove,
     onSwap,
     onToggleSelect,
+    onSpotlight,
     onCallOff,
     onUndoCallOff,
     onHours,
@@ -135,14 +139,14 @@ export function WeekBoard({
           })}
           {state.biz.shifts.map((shift) => (
             <Fragment key={shift.id}>
-              <div role="rowheader" className={`${STICKY} px-1 py-0.5 text-start`}>
-                <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold leading-4 text-ink">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[shiftKind(shift.start, shift.end)]}`} aria-hidden="true" />
-                  <span className="truncate">{shiftLabel(shift.name, lang)}</span>
-                </span>
-                <span dir="ltr" className="block truncate text-[10px] font-normal tabular-nums leading-4 text-muted">
-                  {shift.start}–{shift.end}
-                </span>
+              <div role="rowheader" className={`${STICKY} px-0.5 py-0.5 text-start`}>
+                <div className="grid grid-cols-[0.375rem_minmax(0,1fr)] items-center gap-x-1">
+                  <span className={`col-start-1 h-1.5 w-1.5 rounded-full ${DOT[shiftKind(shift.start, shift.end)]}`} aria-hidden="true" />
+                  <span className="col-start-2 truncate text-[11px] font-semibold leading-4 text-ink">{shiftLabel(shift.name, lang)}</span>
+                  <span className="col-start-2 truncate text-[10px] font-normal tabular-nums leading-4 text-muted">
+                    <span dir="ltr">{shift.start}–{shift.end}</span>
+                  </span>
+                </div>
               </div>
               {days.map((day) => {
                 const slot = slots.find((item) => item.day === day && item.shiftId === shift.id);

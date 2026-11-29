@@ -3,6 +3,7 @@ import { coveredSeats, coverageGaps, fullShiftCoveredByHours, shiftKind, slotPre
 import { copy, removeLabel } from "../i18n/copy";
 import { employeeName } from "../people/edit";
 import { assignmentToken, clockLabel, parseAssignmentToken, slotLocked } from "../schedule/edit";
+import { showsOverQuota } from "../schedule/over-mark";
 import { AddEmployeeMenu } from "./add-employee-menu";
 import { SlotEditor } from "./slot-editor";
 
@@ -26,6 +27,7 @@ export function SlotCard({
   onMove,
   onSwap,
   onToggleSelect,
+  onSpotlight,
   onCallOff,
   onUndoCallOff,
   onHours,
@@ -45,6 +47,7 @@ export function SlotCard({
   onMove: (fromKey: string, employeeId: string, toKey: string) => void;
   onSwap: (slotKey: string, employeeId: string, otherId: string) => void;
   onToggleSelect: (token: string) => void;
+  onSpotlight?: (employeeId: string) => void;
   onCallOff: (slotKey: string, employeeId: string) => void;
   onUndoCallOff: (callOffId: string) => void;
   onHours: (slotKey: string, employeeId: string, start: number, end: number) => void;
@@ -180,7 +183,8 @@ export function SlotCard({
                 onSwap(slot.key, parsed.employeeId, employeeId);
               }}
               onClick={(event) => event.stopPropagation()}
-              className={`flex w-full shrink-0 items-center gap-0.5 overflow-hidden rounded-md border border-line bg-chip py-0.5 pe-0.5 ps-1.5 text-xs font-medium leading-5 shadow-card hover:border-field-line ${
+              data-person={employeeId}
+              className={`flex w-full shrink-0 items-center gap-0.5 overflow-hidden rounded-md border border-line bg-chip py-0.5 pe-0.5 ps-1.5 text-xs font-medium leading-5 shadow-card hover:border-field-line max-md:gap-0 max-md:py-0 max-md:ps-1 max-md:text-[10px] max-md:leading-3 ${
                 selectedToken === token || dropTarget === employeeId || focusEmployeeId === employeeId ? "ring-2 ring-focus" : ""
               } ${dragging === employeeId ? "opacity-50" : ""} ${
                 focusEmployeeId && focusEmployeeId !== employeeId ? "opacity-40" : ""
@@ -191,6 +195,7 @@ export function SlotCard({
                 className="flex min-w-0 flex-1 flex-col items-start text-start"
                 onClick={(event) => {
                   event.stopPropagation();
+                  onSpotlight?.(employeeId);
                   if (dragged.current) {
                     dragged.current = false;
                     return;
@@ -217,15 +222,15 @@ export function SlotCard({
                     {clockLabel(span.start)}–{clockLabel(span.end)}
                   </span>
                 ) : null}
-                {schedule?.over?.[token] ? (
-                  <span className="text-[11px] font-semibold text-warn-text">{t.overQuota}</span>
+                {showsOverQuota(state, slot.key, employeeId) ? (
+                  <span className="text-[11px] font-semibold text-warn-text max-md:text-[9px]">{t.overQuota}</span>
                 ) : null}
               </button>
               {published ? null : (
                 <button
                   type="button"
                   aria-label={removeLabel(lang, name)}
-                  className="grid h-5 w-5 shrink-0 place-items-center rounded text-sm leading-none text-subtle hover:bg-danger-softer hover:text-danger-text"
+                  className="grid h-5 w-5 shrink-0 place-items-center rounded text-sm leading-none text-subtle hover:bg-danger-softer hover:text-danger-text max-md:h-3.5 max-md:w-3.5 max-md:text-xs"
                   onClick={(event) => {
                     event.stopPropagation();
                     onRemove(slot.key, employeeId);

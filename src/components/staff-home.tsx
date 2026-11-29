@@ -5,6 +5,7 @@ import type { Capabilities } from "../domain";
 import { copy } from "../i18n/copy";
 import { exportFileName, formatWeekRange, pngFileName, siteLabel } from "../schedule/display";
 import { calendarTitle, ownPublishedShifts, shiftsIcs } from "../schedule/calendar";
+import { saveCalendarFile } from "../schedule/save-calendar";
 import { hebrewWeekRange } from "../schedule/hebrew-calendar";
 import { constraintWindowOpen, constraintWindowText, staffCanSubmitConstraints, staffConstraintWeek, underwayWeek } from "../schedule/constraint-window";
 import { useCountdown } from "./duration-wheel";
@@ -293,16 +294,6 @@ function DecisionNotice({
       </div>
     </div>
   );
-}
-
-function downloadIcs(filename: string, body: string) {
-  const blob = new Blob([body], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 /** The signed-in employee's home. Clock-in and clock-out open first. */
@@ -616,7 +607,7 @@ export function StaffHome({
                 disabled={mine.length === 0}
                 onClick={() => {
                   if (!selfId || mine.length === 0) return;
-                  downloadIcs("work.ics", shiftsIcs({ title, week: state.week, employeeId: selfId, shifts: mine }));
+                  saveCalendarFile("work.ics", shiftsIcs({ title, week: state.week, employeeId: selfId, shifts: mine }));
                 }}
               >
                 {t.addToCalendar}
