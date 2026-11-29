@@ -857,9 +857,14 @@ html.native-app .auth-neutral button[data-testid="settings"] {
 
   .week-fit .sticky {
     top: auto;
+    background-color: var(--page);
   }
 
-  .shell main .grid {
+  .week-fit .sticky::before {
+    background-color: var(--page);
+  }
+
+  .shell main .grid:not(button):not(a) {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -883,6 +888,12 @@ html.native-app .auth-neutral button[data-testid="settings"] {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
+  .shell main .week-fit .grid {
+    width: auto;
+    max-width: 100%;
+    grid-template-columns: 0.375rem minmax(0, 1fr);
+  }
+
   .shell input[type="date"],
   .shell input[type="time"],
   .shell input[type="datetime-local"] {
@@ -902,11 +913,22 @@ html.native-app .auth-neutral button[data-testid="settings"] {
     border-radius: 1.45rem;
   }
 
-  .shell main section.rounded-xl,
-  .shell main [data-testid="week-board"] {
+  .shell main section.rounded-xl {
     background: color-mix(in srgb, var(--card) 74%, transparent);
     backdrop-filter: blur(18px) saturate(1.6);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  }
+
+  .shell main [data-testid="week-board"] {
+    background: var(--page);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* A scrolling box on iOS paints a black layer over the card. The page itself scrolls here. */
+  .shell main .schedule-side-body {
+    overflow: visible;
+    background: transparent;
   }
 }
 

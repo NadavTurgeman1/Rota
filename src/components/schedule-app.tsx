@@ -2024,7 +2024,7 @@ export function ScheduleApp() {
                   );
                 })}
               </div>
-              <div className="mt-3 min-h-0 overflow-y-auto overscroll-y-contain">
+              <div className="schedule-side-body mt-3 min-h-0 overflow-y-auto overscroll-y-contain">
                 {schedulePane === "issues" ? (
                   <IssuesPanel
                     embedded
