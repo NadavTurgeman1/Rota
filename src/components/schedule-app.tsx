@@ -345,9 +345,10 @@ export function ScheduleApp() {
   const [spotlight, setSpotlight] = useState<string | null>(null);
   useEffect(() => {
     if (!spotlight) return;
+    const personId = spotlight;
     function clear(event: MouseEvent) {
       const target = event.target;
-      if (target instanceof Element && target.closest(`[data-person="${CSS.escape(spotlight)}"]`)) return;
+      if (target instanceof Element && target.closest(`[data-person="${CSS.escape(personId)}"]`)) return;
       setSpotlight(null);
     }
     document.addEventListener("mousedown", clear);
