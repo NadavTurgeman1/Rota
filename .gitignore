@@ -6,7 +6,3 @@ node_modules
 tsconfig.tsbuildinfo
 supabase/.temp
 .cursor/mcp.json
-__pycache__/
-*.pyc
-blackjack-trainer/data/*.sqlite
-blackjack-trainer/data/*.sqlite-journal
