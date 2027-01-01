@@ -28,12 +28,41 @@ export async function deleteSignedInAccount(sql: SqlClient, userId: string, requ
   }));
   const decision = decideDeletion(orgs, request);
   if (!decision.ok) return decision;
-  if (decision.deleteOrgId) {
-    await sql.query(`update public.employees set reports_to = null, opened_by = null where org_id = $1`, [decision.deleteOrgId]);
-    await sql.query(`delete from public.assignments where org_id = $1`, [decision.deleteOrgId]);
-    await sql.query(`delete from public.schedule_calloffs where org_id = $1`, [decision.deleteOrgId]);
-    await sql.query(`delete from public.organizations where id = $1`, [decision.deleteOrgId]);
-  }
+  if (decision.deleteOrgId) await deleteOrganization(sql, decision.deleteOrgId);
   if (decision.deleteLogin) await sql.query(`delete from auth.users where id = $1`, [userId]);
   return decision;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Removes one signup approval. The caller must already be a platform admin. */
+export async function eraseFounderApproval(sql: SqlClient, approvalId: string): Promise<boolean> {
+  if (!UUID.test(approvalId)) return false;
+  const rows = await sql.query<{ id: string }>(`delete from public.founder_approvals where id = $1 returning id`, [approvalId]);
+  return Boolean(rows[0]);
+}
+
+/** Deletes one business and its approval rows. People's login accounts stay. */
+export async function eraseTenant(sql: SqlClient, orgId: string, confirmedName: string): Promise<"ok" | "name" | "missing"> {
+  if (!UUID.test(orgId)) return "missing";
+  const rows = await sql.query<{ name: string }>(`select name from public.organizations where id = $1`, [orgId]);
+  const name = rows[0]?.name;
+  if (!name) return "missing";
+  if (name.trim() !== confirmedName.trim()) return "name";
+  await sql.query(`delete from public.founder_approvals where organization_id = $1`, [orgId]);
+  await deleteOrganization(sql, orgId);
+  return "ok";
+}
+
+/** The last-owner trigger blocks the cascade that removes a business, so it is paused for this delete only. */
+async function deleteOrganization(sql: SqlClient, orgId: string): Promise<void> {
+  await sql.query(`alter table public.memberships disable trigger memberships_keep_owner`);
+  try {
+    await sql.query(`update public.employees set reports_to = null, opened_by = null where org_id = $1`, [orgId]);
+    await sql.query(`delete from public.assignments where org_id = $1`, [orgId]);
+    await sql.query(`delete from public.schedule_calloffs where org_id = $1`, [orgId]);
+    await sql.query(`delete from public.organizations where id = $1`, [orgId]);
+  } finally {
+    await sql.query(`alter table public.memberships enable trigger memberships_keep_owner`);
+  }
 }

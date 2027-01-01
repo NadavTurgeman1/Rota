@@ -353,6 +353,8 @@ export interface Copy {
   signIn: string;
   signOut: string;
   signInFailed: string;
+  signingIn: string;
+  loadingAccount: string;
   demoAccounts: string;
   createAccount: string;
   goToSignup: string;
@@ -420,6 +422,10 @@ export interface Copy {
   inviteSaved: string;
   suspendCompany: string;
   activateCompany: string;
+  deleteApproval: string;
+  deleteApprovalAsk: string;
+  deleteCompanyAdmin: string;
+  deleteCompanyAdminHint: string;
   tenantSuspended: string;
   accountPending: string;
   createOrgTitle: string;
@@ -1026,6 +1032,8 @@ export const copy: Record<Lang, Copy> = {
     signIn: "כניסה",
     signOut: "יציאה",
     signInFailed: "האימייל או הסיסמה לא נכונים.",
+    signingIn: "נכנסים…",
+    loadingAccount: "טוענים את החשבון…",
     demoAccounts: "חשבון הדמו",
     createAccount: "יצירת חשבון",
     goToSignup: "אין חשבון?",
@@ -1093,6 +1101,10 @@ export const copy: Record<Lang, Copy> = {
     inviteSaved: "האתרים נשמרו. בלי חשבון הוא נרשם עם המייל ובוחר סיסמה. עם חשבון קיים האתרים נפתחים בכניסה הבאה.",
     suspendCompany: "השעיה",
     activateCompany: "הפעלה",
+    deleteApproval: "מחיקת הרשאה",
+    deleteApprovalAsk: "למחוק את ההרשאה של המייל הזה? בלי הרשאה אי אפשר לפתוח עסק עם המייל, עד שמאשרים אותו שוב.",
+    deleteCompanyAdmin: "מחיקת העסק",
+    deleteCompanyAdminHint: "נמחקים האתרים, הסידורים, העובדים והנתונים של העסק. החשבונות של האנשים נשארים.",
     tenantSuspended: "העסק מושעה. פונים למנהל המערכת.",
     accountPending: "החשבון נוצר. נשלח אימייל אישור אל הכתובת שהזנת. פותחים אותו, ואז נכנסים.",
     createOrgTitle: "העסק הראשון",
@@ -1710,6 +1722,8 @@ export const copy: Record<Lang, Copy> = {
     signIn: "Sign in",
     signOut: "Sign out",
     signInFailed: "The email or password is wrong.",
+    signingIn: "Signing in…",
+    loadingAccount: "Loading the account…",
     demoAccounts: "Demo account",
     createAccount: "Create account",
     goToSignup: "Don't have an account?",
@@ -1777,6 +1791,10 @@ export const copy: Record<Lang, Copy> = {
     inviteSaved: "The sites are saved. Without an account they sign up with this email and choose a password. An existing account sees the sites on the next sign-in.",
     suspendCompany: "Suspend",
     activateCompany: "Activate",
+    deleteApproval: "Delete approval",
+    deleteApprovalAsk: "Delete this email approval? Without it, this email cannot open a business until it is approved again.",
+    deleteCompanyAdmin: "Delete business",
+    deleteCompanyAdminHint: "This deletes the sites, schedules, people, and data of the business. People's accounts stay.",
     tenantSuspended: "This company is suspended. Contact the system owner.",
     accountPending: "The account was created. A confirmation email was sent to the address you entered. Open it, then sign in.",
     createOrgTitle: "First business",

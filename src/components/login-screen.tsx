@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Lang } from "../domain";
 import { REMEMBER_EMAIL_KEY, REMEMBER_KEY, rememberOn } from "../auth/remember";
 import { copy } from "../i18n/copy";
@@ -180,7 +180,7 @@ export function LoginScreen({
   toolbar: ReactNode;
   /** Returns false when the email or password is wrong. */
   onSignIn: (email: string, password: string, remember: boolean) => boolean | Promise<boolean>;
-  onShowSignup?: () => void;
+  onShowSignup?: (email: string) => void;
   /** Sets a new password for this email. Returns false when the account cannot be updated. */
   onRequestReset?: (email: string, password: string) => Promise<boolean>;
 }) {
@@ -191,6 +191,8 @@ export function LoginScreen({
   const [forgot, setForgot] = useState(false);
   const [remember, setRemember] = useState(true);
   const [resetState, setResetState] = useState<"idle" | "sent" | "failed" | "short">("idle");
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const hint = orgName && orgName !== "Rota" ? `${orgName} · ${t.signInHint}` : t.signInHint;
 
   useEffect(() => {
@@ -216,17 +218,25 @@ export function LoginScreen({
           const secret = String(data.get("password") ?? "");
           setEmail(address);
           setPassword(secret);
+          if (busyRef.current) return;
+          busyRef.current = true;
+          setBusy(true);
           void (async () => {
-            if (forgot) {
-              if (!onRequestReset) return;
-              if (secret.length < 6) {
-                setResetState("short");
+            try {
+              if (forgot) {
+                if (!onRequestReset) return;
+                if (secret.length < 6) {
+                  setResetState("short");
+                  return;
+                }
+                setResetState((await onRequestReset(address, secret)) ? "sent" : "failed");
                 return;
               }
-              setResetState((await onRequestReset(address, secret)) ? "sent" : "failed");
-              return;
+              setFailed(!(await onSignIn(address, secret, remember)));
+            } finally {
+              busyRef.current = false;
+              setBusy(false);
             }
-            setFailed(!(await onSignIn(address, secret, remember)));
           })();
         }}
       >
@@ -300,8 +310,17 @@ export function LoginScreen({
             {t.forgotFailed}
           </p>
         ) : null}
-        <button type="submit" data-testid="login-submit" className={`${authButton} mt-6`}>
-          {forgot ? t.forgotSend : t.signIn}
+        <button type="submit" data-testid="login-submit" className={`${authButton} mt-6`} disabled={busy} aria-busy={busy}>
+          {busy ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-on-brand border-t-transparent" aria-hidden="true" />
+              {forgot ? t.forgotSend : t.signingIn}
+            </>
+          ) : forgot ? (
+            t.forgotSend
+          ) : (
+            t.signIn
+          )}
         </button>
         {onRequestReset ? (
           <p className="mt-6 text-sm">
@@ -319,7 +338,16 @@ export function LoginScreen({
         ) : null}
         {onShowSignup && !forgot ? (
           <p className="mt-8 text-sm text-ink">
-            {t.goToSignup} <TextLink testId="show-signup" onClick={onShowSignup}>{t.createAccount}</TextLink>
+            {t.goToSignup}{" "}
+            <TextLink
+              testId="show-signup"
+              onClick={() => {
+                const field = document.querySelector<HTMLInputElement>('[data-testid="login-email"]');
+                onShowSignup(field?.value || email);
+              }}
+            >
+              {t.createAccount}
+            </TextLink>
           </p>
         ) : null}
         {demoAccounts.length > 0 ? (
@@ -371,11 +399,13 @@ export function LoginScreen({
 export function SignupScreen({
   lang,
   toolbar,
+  initialEmail = "",
   onCreateAccount,
   onShowLogin,
 }: {
   lang: Lang;
   toolbar: ReactNode;
+  initialEmail?: string;
   onCreateAccount: (
     email: string,
     password: string,
@@ -392,6 +422,8 @@ export function SignupScreen({
   const [terms, setTerms] = useState(false);
   const [adult, setAdult] = useState(false);
   const [consentMissing, setConsentMissing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   return (
     <AuthSplit lang={lang} toolbar={toolbar} home neutral>
       <form
@@ -406,15 +438,22 @@ export function SignupScreen({
           const password = String(data.get("password") ?? "");
           const accepted = terms && adult;
           setConsentMissing(!accepted);
-          if (!accepted) return;
+          if (!accepted || busyRef.current) return;
+          busyRef.current = true;
+          setBusy(true);
           void (async () => {
-            const result = await onCreateAccount(email, password, true);
-            setFailed(result === "failed" || result === "consent");
-            setDenied(result === "denied");
-            setShort(result === "short");
-            setRateLimited(result === "rate");
-            setPending(result === "confirm");
-            setConsentMissing(result === "consent");
+            try {
+              const result = await onCreateAccount(email, password, true);
+              setFailed(result === "failed" || result === "consent");
+              setDenied(result === "denied");
+              setShort(result === "short");
+              setRateLimited(result === "rate");
+              setPending(result === "confirm");
+              setConsentMissing(result === "consent");
+            } finally {
+              busyRef.current = false;
+              setBusy(false);
+            }
           })();
         }}
       >
@@ -430,6 +469,7 @@ export function SignupScreen({
             autoComplete="email"
             placeholder="name@email.com"
             className={authField}
+            defaultValue={initialEmail}
           />
         </label>
         <label className={`${authLabel} mt-5`}>
@@ -496,8 +536,17 @@ export function SignupScreen({
           type="submit"
           data-testid="create-account"
           className={`${authButton} mt-6`}
+          disabled={busy}
+          aria-busy={busy}
         >
-          {t.createAccount}
+          {busy ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-on-brand border-t-transparent" aria-hidden="true" />
+              {t.createAccount}
+            </>
+          ) : (
+            t.createAccount
+          )}
         </button>
         <p className="mt-8 text-sm text-ink">
           {t.goToLogin} <TextLink onClick={onShowLogin}>{t.signIn}</TextLink>

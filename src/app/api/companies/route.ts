@@ -1,6 +1,7 @@
-import { approveFounder, listFounderApprovals, listTenants, setTenantStatus } from "../../../db/workspace-store";
+import { eraseFounderApproval, eraseTenant } from "../../../db/account-delete";
+import { approveFounder, listFounderApprovals, listTenants, platformAdmin, setTenantStatus } from "../../../db/workspace-store";
 import { SaveError } from "../../../db/save";
-import { withUserDb } from "../../../supabase/database";
+import { withDatabase, withUserDb } from "../../../supabase/database";
 import { userIdFromAuthorization } from "../../../supabase/user";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +30,25 @@ export async function POST(request: Request) {
     email?: unknown;
     id?: unknown;
     status?: unknown;
+    action?: unknown;
+    approvalId?: unknown;
+    orgName?: unknown;
   } | null;
   try {
-    if (body?.status === "active" || body?.status === "suspended") {
+    if (body?.action === "delete-approval" || body?.action === "delete-company") {
+      const admin = await withUserDb(userId, (sql) => platformAdmin(sql));
+      if (!admin) return Response.json({ error: "forbidden" }, { status: 403 });
+      if (body.action === "delete-approval") {
+        const approvalId = typeof body.approvalId === "string" ? body.approvalId : "";
+        const removed = await withDatabase((sql) => eraseFounderApproval(sql, approvalId));
+        if (!removed) return Response.json({ error: "approval" }, { status: 400 });
+      } else {
+        const id = typeof body.id === "string" ? body.id : "";
+        const orgName = typeof body.orgName === "string" ? body.orgName : "";
+        const result = await withDatabase((sql) => eraseTenant(sql, id, orgName));
+        if (result !== "ok") return Response.json({ error: result }, { status: 400 });
+      }
+    } else if (body?.status === "active" || body?.status === "suspended") {
       const id = typeof body.id === "string" ? body.id : "";
       await withUserDb(userId, (sql) => setTenantStatus(sql, { id, status: body.status as "active" | "suspended" }));
     } else {

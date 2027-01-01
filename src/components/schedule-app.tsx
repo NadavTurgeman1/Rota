@@ -294,6 +294,7 @@ export function ScheduleApp() {
   const emailRef = useRef("");
   const [suspended, setSuspended] = useState<string | null>(null);
   const [authScreen, setAuthScreen] = useState<"login" | "signup" | "recovery">("login");
+  const [signupEmail, setSignupEmail] = useState("");
   const recovering = useRef(false);
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [saveNote, setSaveNote] = useState<string | null>(null);
@@ -1078,6 +1079,28 @@ export function ScheduleApp() {
     return response.ok;
   }
 
+  async function deleteApproval(approvalId: string): Promise<boolean> {
+    const token = tokenRef.current;
+    if (!token) return false;
+    const response = await fetch("/api/companies", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "delete-approval", approvalId }),
+    });
+    return response.ok;
+  }
+
+  async function deleteCompany(id: string, orgName: string): Promise<boolean> {
+    const token = tokenRef.current;
+    if (!token) return false;
+    const response = await fetch("/api/companies", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "delete-company", id, orgName }),
+    });
+    return response.ok;
+  }
+
   function storeRequest(siteId: string, request: StaffRequest) {
     setWorkspace((current) => ({
       ...current,
@@ -1510,7 +1533,16 @@ export function ScheduleApp() {
     />
   );
 
-  if (!hydrated) return <div className="min-h-screen" />;
+  if (!hydrated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-page text-ink" role="status" aria-live="polite">
+        <span className="inline-flex items-center gap-2 text-sm text-muted">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" aria-hidden="true" />
+          {copy[lang].loadingAccount}
+        </span>
+      </div>
+    );
+  }
 
   if (!remote) {
     return (
@@ -1540,7 +1572,13 @@ export function ScheduleApp() {
         {remote && authScreen === "recovery" ? (
           <NewPasswordScreen lang={lang} toolbar={settings} onSave={saveNewPassword} />
         ) : remote && authScreen === "signup" ? (
-          <SignupScreen lang={lang} toolbar={settings} onCreateAccount={createAccount} onShowLogin={() => setAuthScreen("login")} />
+          <SignupScreen
+            lang={lang}
+            toolbar={settings}
+            initialEmail={signupEmail}
+            onCreateAccount={createAccount}
+            onShowLogin={() => setAuthScreen("login")}
+          />
         ) : (
           <LoginScreen
             lang={lang}
@@ -1549,7 +1587,14 @@ export function ScheduleApp() {
             demoPassword=""
             toolbar={settings}
             onSignIn={signIn}
-            onShowSignup={remote ? () => setAuthScreen("signup") : undefined}
+            onShowSignup={
+              remote
+                ? (email) => {
+                    setSignupEmail(email.trim());
+                    setAuthScreen("signup");
+                  }
+                : undefined
+            }
             onRequestReset={remote ? requestReset : undefined}
           />
         )}
@@ -1578,7 +1623,16 @@ export function ScheduleApp() {
             onCreate={createSite}
           />
         ) : operator ? (
-          <ApprovalsScreen lang={lang} toolbar={settings} load={loadCompanies} onApprove={approveEmail} onStatus={setCompanyStatus} onEnter={(orgId) => void enterCompany(orgId)} />
+          <ApprovalsScreen
+            lang={lang}
+            toolbar={settings}
+            load={loadCompanies}
+            onApprove={approveEmail}
+            onStatus={setCompanyStatus}
+            onDeleteApproval={deleteApproval}
+            onDeleteCompany={deleteCompany}
+            onEnter={(orgId) => void enterCompany(orgId)}
+          />
         ) : canCreate ? (
           <CreateOrgScreen lang={lang} toolbar={settings} onCreate={createOrg} />
         ) : (
@@ -2222,7 +2276,17 @@ export function ScheduleApp() {
           />
         ) : null}
         {shown === "approvals" && operator ? (
-          <ApprovalsScreen bare lang={lang} toolbar={null} load={loadCompanies} onApprove={approveEmail} onStatus={setCompanyStatus} onEnter={(orgId) => void enterCompany(orgId)} />
+          <ApprovalsScreen
+            bare
+            lang={lang}
+            toolbar={null}
+            load={loadCompanies}
+            onApprove={approveEmail}
+            onStatus={setCompanyStatus}
+            onDeleteApproval={deleteApproval}
+            onDeleteCompany={deleteCompany}
+            onEnter={(orgId) => void enterCompany(orgId)}
+          />
         ) : null}
         {shown === "messages" ? (
           <MessagesScreen
