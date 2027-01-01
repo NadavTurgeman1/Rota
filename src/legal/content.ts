@@ -117,7 +117,7 @@ const DOCUMENTS: Record<LegalPageId, Record<Lang, { title: string; sections: Leg
         {
           heading: "מחיקה",
           paragraphs: [
-            "בהגדרות יש מחיקת נתונים. בעל העסק יכול למחוק את העסק: אתרים, סידורים, עובדים, מסמכים והחתמות.",
+            "בהגדרות יש מחיקת נתונים. בעל העסק יכול למחוק את הכניסה שלו, אם הוא לא הבעלים היחיד. רק מנהל המערכת מוחק עסק: אתרים, סידורים, עובדים, מסמכים והחתמות.",
             "מי שאינו הבעלים היחיד יכול למחוק את הכניסה שלו. הרשומה שהעסק שמר נשארת עד שמנהל מוחק את העובד ממסך הניהול.",
           ],
         },
@@ -193,7 +193,7 @@ const DOCUMENTS: Record<LegalPageId, Record<Lang, { title: string; sections: Leg
         {
           heading: "Deletion",
           paragraphs: [
-            "Settings includes data deletion. The business owner can delete the business: sites, schedules, people, documents, and punches.",
+            "Settings includes data deletion. The business owner can delete their own sign-in, unless they are the only owner. Only the system admin deletes a business: sites, schedules, people, documents, and punches.",
             "Someone who is not the only owner can delete their own sign-in. The record the business kept stays until a manager deletes that person from the team screen.",
           ],
         },
@@ -269,7 +269,7 @@ const DOCUMENTS: Record<LegalPageId, Record<Lang, { title: string; sections: Leg
         {
           heading: "Удаление",
           paragraphs: [
-            "В настройках есть удаление данных. Владелец бизнеса может удалить бизнес: площадки, графики, людей, документы и отметки.",
+            "В настройках есть удаление данных. Владелец бизнеса может удалить свой вход, если он не единственный владелец. Бизнес удаляет только администратор системы: площадки, графики, людей, документы и отметки.",
             "Тот, кто не единственный владелец, может удалить свой вход. Запись, которую сохранил бизнес, остаётся, пока руководитель не удалит человека с экрана команды.",
           ],
         },

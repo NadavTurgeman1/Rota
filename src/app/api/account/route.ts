@@ -9,7 +9,8 @@ export async function POST(request: Request) {
   const userId = await userIdFromAuthorization(request.headers.get("authorization"));
   if (!userId) return Response.json({ error: "unauthorized" }, { status: 401 });
   const body = (await request.json().catch(() => null)) as { scope?: unknown; orgId?: unknown; orgName?: unknown } | null;
-  const scope = body?.scope === "business" ? "business" : body?.scope === "login" ? "login" : null;
+  if (body?.scope === "business") return Response.json({ error: "forbidden" }, { status: 403 });
+  const scope = body?.scope === "login" ? "login" : null;
   if (!scope) return Response.json({ error: "bad_request" }, { status: 400 });
   try {
     const decision = await withDatabase(

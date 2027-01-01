@@ -94,6 +94,27 @@ describe("workspace", () => {
     expect(removeSite(removed, editor, SENTINEL.siteId)).toBe(removed);
   });
 
+  it("moves an employee to the remaining site when their primary site is deleted", () => {
+    const { workspace, editor } = users();
+    const home = workspace.sites[0]!;
+    const other = workspace.sites[1]!;
+    const person = home.state.emps[0]!;
+    const linked = {
+      ...workspace,
+      sites: workspace.sites.map((site) => {
+        if (site.id === home.id) {
+          return { ...site, state: { ...site.state, emps: site.state.emps.map((employee) => employee.id === person.id ? { ...employee, homeSiteId: home.id } : employee) } };
+        }
+        if (site.id !== other.id || site.state.emps.some((employee) => employee.id === person.id)) return site;
+        return { ...site, state: { ...site.state, emps: [...site.state.emps, { ...person, homeSiteId: home.id }] } };
+      }),
+    };
+    const removed = removeSite(linked, editor, home.id);
+    const moved = removed.sites.flatMap((site) => site.state.emps).filter((employee) => employee.id === person.id);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.every((employee) => employee.homeSiteId === other.id)).toBe(true);
+  });
+
   it("seeds the demo with the owner account only", () => {
     expect(sentinelWorkspace(WEEK).users.map((user) => [user.email, user.access])).toEqual([["owner@sentinel.demo", "owner"]]);
   });

@@ -147,9 +147,11 @@ export function ApprovalsScreen({
                   </span>
                   <span className="flex items-center gap-2">
                     <span className="text-muted">{row.consumed ? t.approvalUsed : t.approvalOpen}</span>
-                    <button type="button" className={button.quiet} data-testid={`delete-approval-${row.id}`} onClick={() => setPendingApproval(row.id)}>
-                      {t.deleteApproval}
-                    </button>
+                    {row.consumed ? null : (
+                      <button type="button" className={button.quiet} data-testid={`delete-approval-${row.id}`} onClick={() => setPendingApproval(row.id)}>
+                        {t.deleteApproval}
+                      </button>
+                    )}
                   </span>
                 </div>
                 {pendingApproval === row.id ? (

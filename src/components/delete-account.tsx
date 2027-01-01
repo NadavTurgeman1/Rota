@@ -3,14 +3,14 @@
 import { useState } from "react";
 import type { Lang } from "../domain";
 import { copy } from "../i18n/copy";
-import { button, cardTitle, field, label, labelText } from "./ui";
+import { button, cardTitle } from "./ui";
 import { useDialog } from "./use-dialog";
 
 export function DeleteAccount({
   lang,
-  owner,
-  orgId,
-  orgName,
+  owner: _owner,
+  orgId: _orgId,
+  orgName: _orgName,
   support,
   onClose,
   onDeleted,
@@ -27,18 +27,16 @@ export function DeleteAccount({
 }) {
   const t = copy[lang];
   const dialog = useDialog(onClose);
-  const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<"sole_owner" | "name" | "failed" | null>(null);
-  const nameMatches = typed.trim() === orgName.trim() && orgName.trim() !== "";
 
-  async function run(scope: "login" | "business") {
+  async function run(scope: "login") {
     setBusy(true);
     setReason(null);
     const response = await fetch("/api/account", {
       method: "POST",
       headers: headers(),
-      body: JSON.stringify({ scope, orgId, orgName: typed }),
+      body: JSON.stringify({ scope }),
     }).catch(() => null);
     if (!response?.ok) {
       const body = (await response?.json().catch(() => null)) as { error?: string } | null;
@@ -80,25 +78,6 @@ export function DeleteAccount({
             <button type="button" className={`${button.danger} mt-4`} disabled={busy} data-testid="delete-login" onClick={() => void run("login")}>
               {busy ? t.deleteWorking : t.deleteLogin}
             </button>
-            {owner && orgId ? (
-              <form
-                className="mt-6 border-t border-line pt-6"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (nameMatches) void run("business");
-                }}
-              >
-                <p className="text-sm leading-6 text-muted">{t.deleteBusinessHint}</p>
-                <label className={`${label} mt-4`}>
-                  <span className={labelText}>{t.deleteTypeName}</span>
-                  <span className="text-sm font-semibold text-ink">{orgName}</span>
-                  <input className={field} value={typed} data-testid="delete-org-name" onChange={(event) => setTyped(event.target.value)} />
-                </label>
-                <button type="submit" className={`${button.danger} mt-4`} disabled={busy || !nameMatches} data-testid="delete-business">
-                  {busy ? t.deleteWorking : t.deleteBusiness}
-                </button>
-              </form>
-            ) : null}
           </>
         ) : null}
         <button type="button" className={`${button.quiet} mt-4`} onClick={onClose}>

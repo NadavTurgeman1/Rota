@@ -155,6 +155,10 @@ export async function saveStoredWorkspace(sql: SqlClient, workspace: Workspace, 
 export async function createFirstOrganization(sql: SqlClient, input: { name: string; type: string }): Promise<Workspace> {
   const name = input.name.trim();
   if (!name) throw new SaveError("organization");
+  const existing = await sql.query<{ org_id: string }>(
+    `select org_id from public.memberships where user_id = (select auth.uid()) and role = 'owner' limit 1`,
+  );
+  if (existing[0]) throw new SaveError("forbidden");
   let created: { id: string }[];
   try {
     created = await sql.query<{ id: string }>(`select public.create_organization($1, $2, $3) as id`, [
@@ -430,6 +434,9 @@ export async function approveSignupEmail(sql: SqlClient, email: string): Promise
 }
 
 export async function approveFounder(sql: SqlClient, input: { fullName: string; email: string }): Promise<void> {
+  const email = input.email.trim().toLowerCase();
+  const taken = await sql.query<{ email: string }>(`select email from public.founder_approvals where email = $1 limit 1`, [email]);
+  if (taken[0]) throw new SaveError("approval");
   try {
     await sql.query(`select public.approve_founder($1, $2)`, [input.fullName, input.email]);
   } catch (error) {

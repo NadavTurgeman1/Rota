@@ -149,7 +149,19 @@ export function renameSiteAllowed(workspace: Workspace, siteId: string, name: st
 
 export function removeSite(workspace: Workspace, user: WorkspaceUser, siteId: string): Workspace {
   if (!canWrite(user) || workspace.sites.length < 2 || !workspace.sites.some((site) => site.id === siteId)) return workspace;
-  const sites = workspace.sites.filter((site) => site.id !== siteId);
+  const sites = workspace.sites.filter((site) => site.id !== siteId).map((site) => {
+    let changed = false;
+    const emps = site.state.emps.map((employee) => {
+      if (employee.homeSiteId !== siteId) return employee;
+      const fallback = workspace.sites.find(
+        (candidate) => candidate.id !== siteId && candidate.state.emps.some((person) => person.id === employee.id),
+      )?.id;
+      if (!fallback) return employee;
+      changed = true;
+      return { ...employee, homeSiteId: fallback };
+    });
+    return changed ? { ...site, state: { ...site.state, emps } } : site;
+  });
   return { ...workspace, sites, activeSiteId: workspace.activeSiteId === siteId ? sites[0].id : workspace.activeSiteId };
 }
 

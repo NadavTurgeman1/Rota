@@ -38,19 +38,35 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Removes one signup approval. The caller must already be a platform admin. */
 export async function eraseFounderApproval(sql: SqlClient, approvalId: string): Promise<boolean> {
   if (!UUID.test(approvalId)) return false;
-  const rows = await sql.query<{ id: string }>(`delete from public.founder_approvals where id = $1 returning id`, [approvalId]);
+  const rows = await sql.query<{ id: string }>(
+    `delete from public.founder_approvals where id = $1 and consumed_at is null returning id`,
+    [approvalId],
+  );
   return Boolean(rows[0]);
 }
 
-/** Deletes one business and its approval rows. People's login accounts stay. */
+/** Deletes one business, its approval rows, and login accounts that belong to no other business. */
 export async function eraseTenant(sql: SqlClient, orgId: string, confirmedName: string): Promise<"ok" | "name" | "missing"> {
   if (!UUID.test(orgId)) return "missing";
   const rows = await sql.query<{ name: string }>(`select name from public.organizations where id = $1`, [orgId]);
   const name = rows[0]?.name;
   if (!name) return "missing";
   if (name.trim() !== confirmedName.trim()) return "name";
+  const exclusive = await sql.query<{ user_id: string }>(
+    `select m.user_id
+     from public.memberships m
+     where m.org_id = $1
+       and not exists (
+         select 1 from public.memberships other
+         where other.user_id = m.user_id and other.org_id <> $1
+       )`,
+    [orgId],
+  );
   await sql.query(`delete from public.founder_approvals where organization_id = $1`, [orgId]);
   await deleteOrganization(sql, orgId);
+  for (const row of exclusive) {
+    await sql.query(`delete from auth.users where id = $1`, [row.user_id]);
+  }
   return "ok";
 }
 
